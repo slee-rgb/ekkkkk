@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>기관장 간담회 사다리타기</title>
+  <style>
+    :root {
+      --title: #004a9f;
+      --text: #15324a;
+      --muted: #506b8f;
+      --border: #c9dff3;
+      --bg: #eaf6ff;
+      --card: #ffffff;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      color: var(--text);
+    }
+
+    .app-shell {
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      padding: 0;
+    }
+
+    .main-card {
+      width: calc(100vw - 40px);
+      max-width: none;
+      height: calc(100vh - 120px);
+      min-height: 620px;
+      margin: 20px auto;
+      padding: 18px 28px 20px;
+      border-radius: 28px;
+      background: var(--card);
+      box-sizing: border-box;
+      box-shadow: 0 20px 60px rgba(17, 56, 101, 0.12);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      flex: 0 0 auto;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid #c9dff3;
+    }
+
+    .header .eyebrow {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--title);
+      margin: 0 0 2px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .header h1 {
+      font-size: 30px;
+      margin: 2px 0 0;
+      color: var(--title);
+      line-height: 1.1;
+    }
+
+    .toolbar {
+      flex: 0 0 auto;
+      margin: 6px 0 8px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn-secondary { background: #edf5ff; color: var(--title); }
+    .btn-primary { background: var(--title); color: white; box-shadow: 0 8px 16px rgba(13, 74, 143, 0.16); }
+
+    .notice,
+    .info-box,
+    .description-box {
+      display: none !important;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .screen.active {
+      display: flex;
+      flex: 1 1 auto;
+    }
+
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(240px, 1fr));
+      gap: 18px;
+      margin-top: 12px;
+    }
+
+    .home-card {
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      background: linear-gradient(135deg, #f9fdff 0%, #eef8ff 100%);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 170px;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .home-card:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(13, 74, 143, 0.1); }
+    .home-card strong { font-size: 1.2rem; color: var(--title); }
+
+    .ladder-board {
+      width: 100%;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .ladder-panel {
+      flex: 1 1 auto;
+      min-height: 520px;
+      height: calc(100vh - 260px);
+      overflow: hidden;
+      padding: 14px 20px 18px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: #f8fcff;
+      box-sizing: border-box;
+      display: block;
+    }
+
+    .ladder-area {
+      width: 100%;
+      height: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      position: relative;
+      display: block;
+    }
+
+    .ladder-inner {
+      width: 100%;
+      min-width: 1580px;
+      height: 100%;
+      position: relative;
+      margin: 0 auto;
+      display: block;
+    }
+
+    #ladderSvg {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 1;
+      display: block;
+      pointer-events: none;
+    }
+
+    .participant-layer {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      display: block;
+      pointer-events: auto;
+    }
+
+    .result-layer {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 9;
+      display: block;
+      pointer-events: none;
+    }
+
+    .participant-chip {
+      position: absolute;
+      width: 68px;
+      height: 40px;
+      padding: 3px 4px;
+      border-radius: 14px;
+      border: 1px solid #bdd8f2;
+      background: #ffffff;
+      color: #003f83;
+      font-size: 9px;
+      font-weight: 800;
+      line-height: 1.12;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translateX(-50%);
+      box-shadow: 0 2px 6px rgba(0, 68, 136, 0.08);
+      cursor: pointer;
+      z-index: 10;
+      box-sizing: border-box;
+      word-break: keep-all;
+      white-space: normal;
+      pointer-events: auto;
+    }
+
+    .participant-chip.long { font-size: 8px; letter-spacing: -0.4px; }
+    .participant-chip span {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .participant-chip.done {
+      background: #e8f3ff;
+      color: #7a91aa;
+      cursor: default;
+      opacity: 0.72;
+    }
+
+    .participant-chip.active {
+      background: #ffffff;
+      border-color: #004fae;
+      color: #004fae;
+      box-shadow: 0 4px 10px rgba(0, 79, 174, 0.2);
+    }
+
+    .ladder-vertical {
+      stroke: #bad5ea;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+    }
+
+    .ladder-rung {
+      stroke: #cfe3f3;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+    }
+
+    .active-path {
+      fill: none;
+      stroke: #005edc;
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .completed-path {
+      fill: none;
+      stroke: rgba(0, 94, 220, 0.25);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .moving-dot {
+      fill: #005edc;
+      stroke: #ffffff;
+      stroke-width: 3;
+    }
+
+    .result-cell {
+      position: absolute;
+      width: 54px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid #bdd8f2;
+      background: #f3f9ff;
+      color: #426486;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translateX(-50%);
+      z-index: 8;
+      box-sizing: border-box;
+    }
+
+    .result-cell.revealed {
+      background: #ffffff;
+      border-width: 2px;
+      box-shadow: 0 3px 8px rgba(0, 79, 174, 0.15);
+    }
+
+    .result-cell.group-A { color: #005edc; border-color: #005edc; }
+    .result-cell.group-B { color: #009f91; border-color: #009f91; }
+    .result-cell.group-C { color: #4b258f; border-color: #4b258f; }
+    .result-cell.group-D { color: #ff5a00; border-color: #ff5a00; }
+
+    .final-result-screen {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      padding: 12px 0 0;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .final-result-header {
+      flex: 0 0 auto;
+      margin-bottom: 14px;
+    }
+
+    .final-result-header .eyebrow {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--title);
+      margin-bottom: 4px;
+    }
+
+    .final-result-header h2 {
+      margin: 0;
+      font-size: 34px;
+      line-height: 1.1;
+      color: var(--title);
+    }
+
+    .final-result {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+      width: 100%;
+      align-items: stretch;
+    }
+
+    .final-group-card {
+      position: relative;
+      min-height: 560px;
+      border-radius: 22px;
+      background: #ffffff;
+      overflow: hidden;
+      border: 2px solid var(--group-color);
+      box-shadow: 0 8px 20px rgba(0, 54, 120, 0.08);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .final-group-image-wrap {
+      width: 100%;
+      height: 300px;
+      overflow: hidden;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .final-group-image {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center center;
+      display: block;
+    }
+
+    .final-group-list {
+      list-style: none;
+      margin: 0;
+      padding: 18px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      counter-reset: group-item;
+    }
+
+    .final-group-list li {
+      counter-increment: group-item;
+      position: relative;
+      min-height: 32px;
+      padding-left: 44px;
+      display: flex;
+      align-items: center;
+      font-size: 19px;
+      font-weight: 800;
+      color: #151515;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+      padding-bottom: 8px;
+      word-break: keep-all;
+    }
+
+    .final-group-list li::before {
+      content: counter(group-item);
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--group-color);
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .final-group-card.group-A { --group-color: #005edc; }
+    .final-group-card.group-B { --group-color: #009f91; }
+    .final-group-card.group-C { --group-color: #4b258f; }
+    .final-group-card.group-D { --group-color: #ff5a00; }
+
+    .group-summary-grid:not(.final-result) {
+      display: contents;
+    }
+
+    .presentation-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    .presentation-card {
+      border-radius: 16px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      background: #fcfeff;
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .presentation-card:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(13, 74, 143, 0.08); }
+    .presentation-card.revealed { cursor: default; border-color: rgba(13, 74, 143, 0.16); background: linear-gradient(135deg, rgba(13, 74, 143, 0.04) 0%, rgba(0, 158, 145, 0.07) 100%); }
+    .presentation-card .badge { padding: 7px 9px; border-radius: 999px; color: white; font-weight: 800; width: fit-content; font-size: 0.85rem; }
+    .presentation-summary { display: grid; gap: 10px; margin-top: 8px; padding: 12px 14px; border-radius: 16px; background: #f7fbff; border: 1px solid var(--border); color: var(--text); }
+    .presentation-summary strong { color: var(--title); }
+
+    @media (max-width: 980px) {
+      .main-card { width: calc(100vw - 24px); height: calc(100vh - 24px); min-height: 560px; padding: 14px 14px 16px; }
+      .home-grid, .presentation-list, .group-summary-grid { grid-template-columns: 1fr; }
+      .header h1 { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <section class="main-card">
+      <header class="header">
+        <div class="eyebrow">이케이보육경영연구소 기관장 간담회</div>
+        <h1>기관장 간담회 사다리타기</h1>
+      </header>
+
+      <div id="screen-home" class="screen active">
+        <div class="home-grid">
+          <button class="home-card" data-action="group">
+            <strong>조 정하기</strong>
+            <span>18개 기관을 조별로 배정합니다.</span>
+          </button>
+          <button class="home-card" data-action="presentation">
+            <strong>발표순서 정하기</strong>
+            <span>A조부터 D조까지 발표 순서를 랜덤하게 구성합니다.</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="screen-group" class="screen">
+        <div class="toolbar">
+          <button class="btn btn-secondary" data-action="home">처음으로</button>
+          <button class="btn btn-primary" data-action="group-reset">다시하기</button>
+        </div>
+        <div class="notice"></div>
+        <div id="groupBoard" class="ladder-board"></div>
+      </div>
+
+      <div id="screen-group-summary" class="screen">
+        <div class="toolbar">
+          <button class="btn btn-secondary" data-action="home">처음으로</button>
+          <button class="btn btn-primary" data-action="group-reset">다시하기</button>
+        </div>
+        <section class="final-result-screen">
+          <div class="final-result-header">
+            <div class="eyebrow">이케이보육경영연구소 기관장 간담회</div>
+            <h2>조별 구성</h2>
+          </div>
+          <div class="final-result group-summary-grid" id="groupSummary"></div>
+        </section>
+      </div>
+
+      <div id="screen-presentation" class="screen">
+        <div class="toolbar">
+          <button class="btn btn-secondary" data-action="home">처음으로</button>
+          <button class="btn btn-primary" data-action="presentation-reset">다시하기</button>
+        </div>
+        <div class="notice">발표 순서는 실제로 랜덤으로 섞은 뒤, 각 조를 하나씩 클릭해 순서를 확인합니다.</div>
+        <div id="presentationBoard" class="presentation-list"></div>
+      </div>
+
+      <div id="screen-presentation-summary" class="screen">
+        <div class="toolbar">
+          <button class="btn btn-secondary" data-action="home">처음으로</button>
+          <button class="btn btn-primary" data-action="presentation-reset">다시하기</button>
+        </div>
+        <div class="presentation-summary" id="presentationSummary"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const participants = [
+      "기흥ICT밸리",
+      "누상",
+      "느티나무",
+      "대치도담",
+      "마장호반1차",
+      "복정",
+      "봄누리",
+      "비승아이사랑",
+      "시립더헤리티지",
+      "시립롯데캐슬한빛",
+      "시립물빛",
+      "시립산업단지",
+      "시립평택고덕행복",
+      "시립하이브엘",
+      "온누리",
+      "종로구육아종합지원센터",
+      "하남시육아종합지원센터",
+      "흥덕IT밸리"
+    ];
+
+    const groupData = {
+      A: ["느티나무", "마장호반1차", "시립더헤리티지", "시립하이브엘"],
+      B: ["대치도담", "시립롯데캐슬한빛", "복정", "봄누리"],
+      C: ["기흥ICT밸리", "시립물빛", "비승아이사랑", "시립산업단지", "종로구육아종합지원센터"],
+      D: ["누상", "시립평택고덕행복", "온누리", "하남시육아종합지원센터", "흥덕IT밸리"]
+    };
+
+    const fixedResultMap = {
+      "느티나무": "A조",
+      "마장호반1차": "A조",
+      "시립더헤리티지": "A조",
+      "시립하이브엘": "A조",
+      "대치도담": "B조",
+      "시립롯데캐슬한빛": "B조",
+      "복정": "B조",
+      "봄누리": "B조",
+      "기흥ICT밸리": "C조",
+      "시립물빛": "C조",
+      "비승아이사랑": "C조",
+      "시립산업단지": "C조",
+      "종로구육아종합지원센터": "C조",
+      "누상": "D조",
+      "시립평택고덕행복": "D조",
+      "온누리": "D조",
+      "하남시육아종합지원센터": "D조",
+      "흥덕IT밸리": "D조"
+    };
+
+    const groupColors = {
+      A: "#005edc",
+      B: "#009f91",
+      C: "#4b258f",
+      D: "#ff5a00"
+    };
+
+    const groupImages = {
+      A: "./A.png",
+      B: "./b.png",
+      C: "./C.png",
+      D: "./D.png"
+    };
+
+    const baseLadderConfig = {
+      columnCount: 18,
+      minWidth: 1580,
+      leftPadding: 44,
+      rightPadding: 44,
+      labelY: 12
+    };
+
+    const state = {
+      revealedNames: new Set(),
+      revealedResults: new Map(),
+      isAnimating: false,
+      activePathStartIndex: null,
+      completedPathStartIndices: [],
+      presentationRevealed: new Set(),
+      presentationOrder: [],
+      presentationAssignments: {}
+    };
+
+    let rungs = [];
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function shuffle(list) {
+      const next = [...list];
+      for (let i = next.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [next[i], next[j]] = [next[j], next[i]];
+      }
+      return next;
+    }
+
+    function formatNameTwoLines(name) {
+      const manual = {
+        "기흥ICT밸리": "기흥ICT\n밸리",
+        "마장호반1차": "마장호반\n1차",
+        "시립더헤리티지": "시립더\n헤리티지",
+        "시립롯데캐슬한빛": "시립롯데\n캐슬한빛",
+        "비승아이사랑": "비승아이\n사랑",
+        "시립산업단지": "시립\n산업단지",
+        "시립평택고덕행복": "시립평택\n고덕행복",
+        "종로구육아종합지원센터": "종로구\n육아종합지원센터",
+        "하남시육아종합지원센터": "하남시\n육아종합지원센터",
+        "흥덕IT밸리": "흥덕IT\n밸리"
+      };
+
+      if (manual[name]) return manual[name];
+      if (name.length <= 4) return name;
+      const mid = Math.ceil(name.length / 2);
+      return name.slice(0, mid) + "\n" + name.slice(mid);
+    }
+
+    function renderTwoLineName(name) {
+      return formatNameTwoLines(name).split("\n").join("<br>");
+    }
+
+    function getRuntimeConfig() {
+      const inner = document.querySelector('.ladder-inner');
+      const area = document.querySelector('.ladder-area');
+      const panel = document.querySelector('.ladder-panel');
+      const width = Math.max(
+        baseLadderConfig.minWidth,
+        inner?.clientWidth || area?.clientWidth || baseLadderConfig.minWidth
+      );
+      const height = inner?.clientHeight || area?.clientHeight || panel?.clientHeight || 520;
+      const labelY = baseLadderConfig.labelY;
+      const labelHeight = 42;
+      const ladderTopY = labelY + labelHeight + 24;
+      const resultHeight = 34;
+      const resultY = Math.max(ladderTopY + 70, height - resultHeight - 12);
+      const ladderBottomY = Math.max(ladderTopY + 60, resultY - 28);
+      return {
+        columnCount: baseLadderConfig.columnCount,
+        width,
+        height,
+        labelY,
+        labelHeight,
+        ladderTopY,
+        ladderBottomY,
+        resultY,
+        resultHeight,
+        leftPadding: baseLadderConfig.leftPadding,
+        rightPadding: baseLadderConfig.rightPadding
+      };
+    }
+
+    function getColumns() {
+      const config = getRuntimeConfig();
+      const count = participants.length;
+      const usableWidth = config.width - config.leftPadding - config.rightPadding;
+      const gap = usableWidth / (count - 1);
+      return participants.map((name, index) => ({
+        name,
+        index,
+        x: config.leftPadding + gap * index
+      }));
+    }
+
+    function validateRungs(nextRungs) {
+      const errors = [];
+      const config = getRuntimeConfig();
+      nextRungs.forEach((rung, i) => {
+        if (rung.rightIndex !== rung.leftIndex + 1) {
+          errors.push(`rung ${i}: not adjacent`);
+        }
+        if (rung.leftIndex < 0 || rung.rightIndex >= participants.length) {
+          errors.push(`rung ${i}: index out of range`);
+        }
+        if (rung.y < config.ladderTopY || rung.y > config.ladderBottomY) {
+          errors.push(`rung ${i}: y out of ladder range`);
+        }
+      });
+      const byY = new Map();
+      nextRungs.forEach((rung, i) => {
+        const key = Math.round(rung.y);
+        if (!byY.has(key)) byY.set(key, []);
+        byY.get(key).push({ ...rung, i });
+      });
+      byY.forEach((items, y) => {
+        const used = new Set();
+        items.forEach((rung) => {
+          if (used.has(rung.leftIndex) || used.has(rung.rightIndex)) {
+            errors.push(`rung ${rung.i}: overlapping at y=${y}`);
+          }
+          used.add(rung.leftIndex);
+          used.add(rung.rightIndex);
+        });
+      });
+      if (errors.length > 0) {
+        console.warn('Ladder rung validation errors:', errors);
+      } else {
+        console.log('Ladder rungs validation OK');
+      }
+      return errors.length === 0;
+    }
+
+    function generateRungs(config = getRuntimeConfig()) {
+      const rowCount = 5;
+      const totalSpan = Math.max(140, config.ladderBottomY - config.ladderTopY - 60);
+      const step = totalSpan / (rowCount + 1);
+      const rungYs = Array.from({ length: rowCount }, (_, index) => config.ladderTopY + step * (index + 1));
+      const nextRungs = [];
+      const startOffsets = [0, 1];
+      rungYs.forEach((y, rowIndex) => {
+        const startOffset = startOffsets[rowIndex % startOffsets.length];
+        for (let index = startOffset; index < participants.length - 1; index += 2) {
+          nextRungs.push({ y, leftIndex: index, rightIndex: index + 1 });
+        }
+      });
+      return nextRungs;
+    }
+
+    function getSortedRungsByY() {
+      return [...rungs].sort((a, b) => a.y - b.y);
+    }
+
+    function buildPathForColumn(startIndex) {
+      const config = getRuntimeConfig();
+      const columns = getColumns();
+      const sortedRungs = getSortedRungsByY();
+      let currentIndex = startIndex;
+      const path = [{ x: columns[currentIndex].x, y: config.ladderTopY, columnIndex: currentIndex }];
+      sortedRungs.forEach((rung) => {
+        const connected = rung.leftIndex === currentIndex || rung.rightIndex === currentIndex;
+        if (!connected) return;
+        path.push({ x: columns[currentIndex].x, y: rung.y, columnIndex: currentIndex });
+        currentIndex = rung.leftIndex === currentIndex ? rung.rightIndex : rung.leftIndex;
+        path.push({ x: columns[currentIndex].x, y: rung.y, columnIndex: currentIndex });
+      });
+      path.push({ x: columns[currentIndex].x, y: config.ladderBottomY, columnIndex: currentIndex });
+      return path;
+    }
+
+    function validateLadderPermutation() {
+      const destinations = participants.map((name, startIndex) => {
+        const path = buildPathForColumn(startIndex);
+        return path[path.length - 1].columnIndex;
+      });
+      const uniqueDestinations = new Set(destinations);
+      if (uniqueDestinations.size !== participants.length) {
+        console.warn('Invalid ladder permutation. Duplicate destination exists:', destinations);
+        return false;
+      }
+      console.log('Ladder permutation OK:', destinations);
+      return true;
+    }
+
+    function ensureRungs() {
+      let retry = 0;
+      do {
+        rungs = generateRungs(getRuntimeConfig());
+        retry += 1;
+      } while ((!validateRungs(rungs) || !validateLadderPermutation()) && retry < 20);
+      if (retry >= 20) {
+        console.warn('Failed to generate valid ladder after retries');
+      }
+    }
+
+    function pathToD(path) {
+      return path.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
+    }
+
+    function renderLadder() {
+      const board = document.getElementById('groupBoard');
+      if (!board) return;
+      ensureRungs();
+      const config = getRuntimeConfig();
+      const columns = getColumns();
+      const activePath = state.activePathStartIndex !== null ? buildPathForColumn(state.activePathStartIndex) : null;
+      const completedPaths = state.completedPathStartIndices.map((startIndex) => buildPathForColumn(startIndex));
+      const participantMarkup = columns.map((column) => {
+        const revealed = state.revealedNames.has(column.name);
+        const long = column.name.length >= 8;
+        const activeClass = state.isAnimating && state.activePathStartIndex === column.index ? ' active' : '';
+        return `<button class="participant-chip${revealed ? ' done' : ''}${long ? ' long' : ''}${activeClass}" data-name="${column.name}" ${revealed ? 'disabled' : ''} style="left:${column.x}px;top:${config.labelY}px;"><span>${renderTwoLineName(column.name)}</span></button>`;
+      }).join('');
+      const resultMarkup = columns.map((column) => {
+        const result = state.revealedResults.get(column.index);
+        let classes = 'result-cell';
+        let label = '?';
+        if (result) {
+          label = result;
+          classes += ' revealed';
+          if (result === 'A조') classes += ' group-A';
+          if (result === 'B조') classes += ' group-B';
+          if (result === 'C조') classes += ' group-C';
+          if (result === 'D조') classes += ' group-D';
+        }
+        return `<div class="${classes}" data-index="${column.index}" style="left:${column.x}px;top:${config.resultY}px;">${label}</div>`;
+      }).join('');
+      const verticalsMarkup = columns.map((column) => `<line class="ladder-vertical" x1="${column.x}" y1="${config.ladderTopY}" x2="${column.x}" y2="${config.ladderBottomY}" />`).join('');
+      const rungsMarkup = rungs.map((rung) => `<line class="ladder-rung" x1="${columns[rung.leftIndex].x}" y1="${rung.y}" x2="${columns[rung.rightIndex].x}" y2="${rung.y}" />`).join('');
+      const completedPathsMarkup = completedPaths.map((path) => `<path class="completed-path" d="${pathToD(path)}" />`).join('');
+      const activePathMarkup = activePath ? `<path class="active-path" d="${pathToD(activePath)}" />` : '';
+      const dotMarkup = activePath && state.isAnimating ? '<circle class="moving-dot" r="5"></circle>' : '';
+      board.innerHTML = `
+        <div class="ladder-panel">
+          <div class="ladder-area">
+            <div class="ladder-inner" style="width:${config.width}px;height:${config.height}px;">
+              <svg id="ladderSvg" width="${config.width}" height="${config.height}" viewBox="0 0 ${config.width} ${config.height}">
+                <rect x="0" y="0" width="${config.width}" height="${config.height}" fill="transparent"></rect>
+                ${verticalsMarkup}
+                ${rungsMarkup}
+                ${completedPathsMarkup}
+                ${activePathMarkup}
+                ${dotMarkup}
+              </svg>
+              <div class="participant-layer">${participantMarkup}</div>
+              <div class="result-layer">${resultMarkup}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      const dot = board.querySelector('.moving-dot');
+      if (dot && activePath && activePath.length > 0) {
+        dot.setAttribute('cx', activePath[0].x);
+        dot.setAttribute('cy', activePath[0].y);
+      }
+      console.log("ladderPanel:", document.querySelector(".ladder-panel"));
+      console.log("ladderInner:", document.querySelector(".ladder-inner"));
+      console.log("ladderSvg:", document.querySelector("#ladderSvg"));
+      console.log("participantLayer:", document.querySelector(".participant-layer"));
+      console.log("resultLayer:", document.querySelector(".result-layer"));
+      console.log("participants rendered:", document.querySelectorAll(".participant-chip").length);
+      console.log("result cells rendered:", document.querySelectorAll(".result-cell").length);
+      console.log("svg lines:", document.querySelectorAll("#ladderSvg line").length);
+    }
+
+    function revealResultAt(arrivedIndex, result) {
+      if (state.revealedResults.has(arrivedIndex)) {
+        console.warn('Destination already revealed:', arrivedIndex, state.revealedResults.get(arrivedIndex));
+        return;
+      }
+      state.revealedResults.set(arrivedIndex, result);
+      renderLadder();
+    }
+
+    function startLadderAnimation(name) {
+      if (state.isAnimating) return;
+      const startIndex = participants.indexOf(name);
+      if (startIndex < 0) {
+        console.warn('participant not found:', name);
+        return;
+      }
+      const fixedResult = fixedResultMap[name];
+      if (!fixedResult) {
+        console.warn('fixedResultMap missing:', name);
+        return;
+      }
+      state.isAnimating = true;
+      if (state.activePathStartIndex !== null) {
+        state.completedPathStartIndices.push(state.activePathStartIndex);
+      }
+      state.activePathStartIndex = startIndex;
+      const path = buildPathForColumn(startIndex);
+      const arrivedIndex = path[path.length - 1].columnIndex;
+      console.log('clicked:', name);
+      console.log('startIndex:', startIndex);
+      console.log('path:', path);
+      console.log('arrivedIndex:', arrivedIndex);
+      console.log('fixedResult:', fixedResult);
+      renderLadder();
+      const pathEl = document.querySelector('.active-path');
+      const dot = document.querySelector('.moving-dot');
+      if (!pathEl || !dot) {
+        state.isAnimating = false;
+        renderLadder();
+        return;
+      }
+      const totalLength = pathEl.getTotalLength();
+      pathEl.style.strokeDasharray = totalLength;
+      pathEl.style.strokeDashoffset = totalLength;
+      const startTime = performance.now();
+      const duration = 1600;
+      const tick = (now) => {
+        const progress = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const length = totalLength * eased;
+        const point = pathEl.getPointAtLength(length);
+        dot.setAttribute('cx', point.x);
+        dot.setAttribute('cy', point.y);
+        pathEl.style.strokeDashoffset = totalLength - length;
+        if (progress < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          state.revealedNames.add(name);
+          state.isAnimating = false;
+          revealResultAt(arrivedIndex, fixedResult);
+          renderLadder();
+          if (state.revealedNames.size === participants.length) {
+            window.setTimeout(() => showFinalGroupResultScreen(), 800);
+          }
+        }
+      };
+      requestAnimationFrame(tick);
+    }
+
+    function renderGroupSummary() {
+      const summary = document.getElementById('groupSummary');
+      const groups = Object.keys(groupData);
+      summary.innerHTML = groups.map(group => `
+        <div class="summary-card" style="background: linear-gradient(135deg, ${groupColors[group]} 0%, ${groupColors[group]}cc 100%);">
+          <h3>${group}조</h3>
+          <div class="placeholder-image">
+            <img src="images/group-${group.toLowerCase()}.png" alt="${group}조 이미지" onerror="this.style.display='none'; this.parentElement.innerHTML='${group}조';" />
+          </div>
+          <ul>
+            ${groupData[group].map(name => `<li>${name}</li>`).join('')}
+          </ul>
+        </div>
+      `).join('');
+    }
+
+    function renderGroupSummary() {
+      const summary = document.getElementById('groupSummary');
+      if (!summary) return;
+      summary.innerHTML = '';
+
+      ['A', 'B', 'C', 'D'].forEach((group) => {
+        const card = document.createElement('div');
+        card.className = `final-group-card group-${group}`;
+
+        const imageWrap = document.createElement('div');
+        imageWrap.className = 'final-group-image-wrap';
+
+        const image = document.createElement('img');
+        image.className = 'final-group-image';
+        image.src = groupImages[group];
+        image.alt = `${group}조 이미지`;
+
+        const list = document.createElement('ol');
+        list.className = 'final-group-list';
+
+        groupData[group].forEach((name) => {
+          const item = document.createElement('li');
+          item.textContent = name;
+          list.appendChild(item);
+        });
+
+        imageWrap.appendChild(image);
+        card.appendChild(imageWrap);
+        card.appendChild(list);
+        summary.appendChild(card);
+      });
+    }
+
+    function showFinalGroupResultScreen() {
+      renderGroupSummary();
+      showScreen('screen-group-summary');
+    }
+
+    function renderPresentationScreen() {
+      const board = document.getElementById('presentationBoard');
+      const groups = ['A', 'B', 'C', 'D'];
+      if (state.presentationOrder.length === 0) {
+        state.presentationOrder = shuffle(groups);
+      }
+      board.innerHTML = groups.map(group => {
+        const revealed = state.presentationRevealed.has(group);
+        const rank = state.presentationAssignments[group];
+        return `
+          <button class="presentation-card${revealed ? ' revealed' : ''}" data-group="${group}" ${revealed ? 'disabled' : ''}>
+            <div class="badge" style="background:${groupColors[group]}">${group}조</div>
+            <strong>${revealed ? `${rank}번 발표` : '클릭하면 발표 순서가 공개됩니다.'}</strong>
+            <span>${revealed ? `${rank}번 발표: ${group}조` : '사다리 애니메이션 후 순서를 확인합니다.'}</span>
+          </button>
+        `;
+      }).join('');
+      board.querySelectorAll('.presentation-card:not([disabled])').forEach(button => {
+        button.addEventListener('click', () => handlePresentationReveal(button.dataset.group));
+      });
+      if (state.presentationRevealed.size === groups.length) {
+        setTimeout(() => renderPresentationSummary(), 400);
+      }
+    }
+
+    function handlePresentationReveal(group) {
+      if (state.presentationRevealed.has(group)) return;
+      state.presentationRevealed.add(group);
+      const position = state.presentationOrder.indexOf(group) + 1;
+      state.presentationAssignments[group] = position;
+      renderPresentationScreen();
+      setTimeout(() => {
+        if (state.presentationRevealed.size === 4) {
+          showScreen('screen-presentation-summary');
+        }
+      }, 1000);
+    }
+
+    function renderPresentationSummary() {
+      const summary = document.getElementById('presentationSummary');
+      summary.innerHTML = ['1', '2', '3', '4'].map((rank) => {
+        const group = state.presentationOrder[Number(rank) - 1];
+        return `<div><strong>${rank}번 발표:</strong> ${group}조</div>`;
+      }).join('');
+    }
+
+    function resetLadder() {
+      state.isAnimating = false;
+      state.revealedNames.clear();
+      state.revealedResults.clear();
+      state.activePathStartIndex = null;
+      state.completedPathStartIndices = [];
+      renderLadder();
+    }
+
+    function showGroupLadderScreen() {
+      showScreen('screen-group');
+      renderLadder();
+      requestAnimationFrame(() => {
+        renderLadder();
+      });
+    }
+
+    document.addEventListener('click', (event) => {
+      const actionButton = event.target.closest('button[data-action]');
+      if (actionButton) {
+        const action = actionButton.dataset.action;
+        if (action === 'group') {
+          resetLadder();
+          state.presentationRevealed = new Set();
+          state.presentationOrder = [];
+          state.presentationAssignments = {};
+          showGroupLadderScreen();
+        } else if (action === 'presentation') {
+          state.presentationRevealed = new Set();
+          state.presentationOrder = shuffle(['A', 'B', 'C', 'D']);
+          state.presentationAssignments = {};
+          showScreen('screen-presentation');
+          renderPresentationScreen();
+        } else if (action === 'home') {
+          showScreen('screen-home');
+        } else if (action === 'group-reset') {
+          resetLadder();
+          showGroupLadderScreen();
+        } else if (action === 'presentation-reset') {
+          state.presentationRevealed = new Set();
+          state.presentationOrder = shuffle(['A', 'B', 'C', 'D']);
+          state.presentationAssignments = {};
+          showScreen('screen-presentation');
+          renderPresentationScreen();
+        }
+        return;
+      }
+      const chip = event.target.closest('.participant-chip');
+      if (!chip) return;
+      const name = chip.dataset.name;
+      if (!name) return;
+      if (state.revealedNames.has(name)) return;
+      if (state.isAnimating) return;
+      startLadderAnimation(name);
+    });
+
+    renderGroupSummary();
+    renderPresentationSummary();
+    renderLadder();
+    window.addEventListener('resize', () => {
+      renderLadder();
+    });
+  </script>
+</body>
+</html>
